@@ -1,0 +1,33 @@
+{
+  "name": "@seocluster/mcp",
+  "version": "0.1.0",
+  "description": "Official Model Context Protocol (MCP) server for SEOcluster.ai — deterministic GSC page ownership, cannibalization guardrails, fail-closed Page Edits, and 50-rule Anti-AI prose + GEO citation checks for coding & CMS agents.",
+  "type": "module",
+  "bin": {
+    "seocluster-mcp": "./index.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "SKILL.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node ./index.mjs",
+    "test": "node --test ./index.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "seo",
+    "google-search-console",
+    "gsc",
+    "geo",
+    "ai-search",
+    "cannibalization",
+    "seocluster"
+  ],
+  "license": "MIT"
+}
