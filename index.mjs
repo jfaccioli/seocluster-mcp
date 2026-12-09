@@ -358,6 +358,108 @@ export const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'seocluster_gsc_trends',
+    description:
+      "Zero-clustering live Google Search Console diagnostics: returns daily clicks/impressions/position time-series, period-over-period totals and deltas, and top losing/winning pages and queries at zero credit cost.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        site_url: {
+          type: 'string',
+          description: "Site URL, bare domain, or GSC property (e.g. 'seocluster.ai' or 'sc-domain:seocluster.ai').",
+        },
+        window_days: {
+          type: 'integer',
+          description: 'Comparison window length in days (7-90, default 28).',
+          default: 28,
+        },
+        page_filter: {
+          type: 'string',
+          description: 'Optional URL substring filter.',
+        },
+        limit: {
+          type: 'integer',
+          description: 'Max top losing/winning pages and queries to return (1-25, default 10).',
+          default: 10,
+        },
+      },
+      required: ['site_url'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'seocluster_inspect_url',
+    description:
+      "Call Google Search Console's live URL Inspection API for any URL on a connected property at zero credit cost. Returns index verdict, coverage state, robots/noindex status, last crawl time, canonical mismatch flag, and rich results.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        site_url: {
+          type: 'string',
+          description: "Connected GSC property, URL, or bare domain (e.g. 'seocluster.ai').",
+        },
+        inspection_url: {
+          type: 'string',
+          description: 'Exact full https:// URL to inspect in Google Search Console.',
+        },
+      },
+      required: ['site_url', 'inspection_url'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'seocluster_gsc_opportunities',
+    description:
+      'Zero-clustering live Google Search Console scan at zero credit cost: striking-distance queries (pos 4-15), low-CTR top-10 pages, exact-match competing URLs (>80% click-share filter), and brand vs non-brand split.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        site_url: {
+          type: 'string',
+          description: "Connected GSC property, URL, or bare domain (e.g. 'seocluster.ai').",
+        },
+        window_days: {
+          type: 'integer',
+          description: 'Lookback window in days (7-90, default 28).',
+          default: 28,
+        },
+        min_impressions: {
+          type: 'integer',
+          description: 'Minimum impressions floor (default 50).',
+          default: 50,
+        },
+        brand_terms: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Optional brand substrings for brand vs non-brand split.',
+        },
+        limit: {
+          type: 'integer',
+          description: 'Max items per bucket (1-30, default 15).',
+          default: 15,
+        },
+      },
+      required: ['site_url'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'seocluster_gsc_sitemaps',
+    description:
+      'Fetch submitted sitemaps from Google Search Console at zero credit cost: submitted vs indexed URL counts, warnings, errors, pending state, and last downloaded timestamp.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        site_url: {
+          type: 'string',
+          description: "Connected GSC property, URL, or bare domain (e.g. 'seocluster.ai').",
+        },
+      },
+      required: ['site_url'],
+      additionalProperties: false,
+    },
+  },
 ]
 
 export async function callSeoClusterApi(path, { method = 'GET', body, apiKey, apiBase, fetchImpl = fetch } = {}) {
@@ -583,6 +685,41 @@ export async function dispatchToolCall(name, args = {}, options = {}) {
         },
       })
     }
+    case 'seocluster_gsc_trends': {
+      const qs = new URLSearchParams({
+        site_url: String(args.site_url || '').trim(),
+        window_days: String(args.window_days || 28),
+        limit: String(args.limit || 10),
+      })
+      if (args.page_filter) qs.set('page_filter', String(args.page_filter).trim())
+      return await callSeoClusterApi(`/mcp/gsc/trends?${qs.toString()}`, options)
+    }
+    case 'seocluster_inspect_url': {
+      return await callSeoClusterApi('/mcp/gsc/inspect-url', {
+        ...options,
+        method: 'POST',
+        body: {
+          site_url: String(args.site_url || '').trim(),
+          inspection_url: String(args.inspection_url || '').trim(),
+        },
+      })
+    }
+    case 'seocluster_gsc_opportunities': {
+      const qs = new URLSearchParams({
+        site_url: String(args.site_url || '').trim(),
+        window_days: String(args.window_days || 28),
+        min_impressions: String(args.min_impressions || 50),
+        limit: String(args.limit || 15),
+      })
+      if (Array.isArray(args.brand_terms) && args.brand_terms.length > 0) {
+        qs.set('brand_terms', args.brand_terms.map((b) => String(b).trim()).filter(Boolean).join(','))
+      }
+      return await callSeoClusterApi(`/mcp/gsc/opportunities?${qs.toString()}`, options)
+    }
+    case 'seocluster_gsc_sitemaps': {
+      const qs = new URLSearchParams({ site_url: String(args.site_url || '').trim() })
+      return await callSeoClusterApi(`/mcp/gsc/sitemaps?${qs.toString()}`, options)
+    }
     default:
       throw new Error(`Unknown tool: ${name}`)
   }
@@ -606,7 +743,7 @@ export async function handleJsonRpcMessage(msg, options = {}) {
           capabilities: { tools: {} },
           serverInfo: {
             name: '@seocluster/mcp',
-            version: '0.5.0',
+            version: '0.6.0',
           },
         },
       }
